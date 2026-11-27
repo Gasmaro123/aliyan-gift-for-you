@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Khushiyon Ka Paigham</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: linear-gradient(135deg, #111827, #55218c, #c84f88);
+background-size: 300% 300%;
+animation: gradientMove 12s ease infinite;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    .card {
+  position: relative;
+  z-index: 2;
+  width: min(760px, calc(100% - 32px)); 
+  padding: 48px 36px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.11);
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  border-radius: 28px;
+  box-shadow: 0 24px 60px rgba(20, 10, 60, 0.38);
+  backdrop-filter: blur(16px);
+  animation: popIn 0.8s ease;
+}
+
+    .card p {
+      color: #d63384;
+      font-size: 20px;
+      line-height: 1.8;
+      font-weight: bold;
+    }
+
+    button, .back {
+      display: inline-block;
+      margin: 10px 5px 0;
+      padding: 12px 22px;
+      border: none;
+      border-radius: 25px;
+      background: linear-gradient(135deg, #d63384, #ff4fa3);
+      color: white;
+      font-size: 16px;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(214, 51, 132, 0.3);
+      transition: transform 0.25s, box-shadow 0.25s;
+    }
+
+    button:hover, .back:hover {
+      transform: translateY(-3px) scale(1.04);
+      box-shadow: 0 12px 24px rgba(214, 51, 132, 0.4);
+    }
+
+    .heart {
+      position: fixed;
+      bottom: -40px;
+      z-index: 1;
+      color: white;
+      font-size: 28px;
+      animation: floatUp 7s linear infinite;
+      pointer-events: none;
+    }
+
+    .heart:nth-of-type(1) { left: 10%; }
+    .heart:nth-of-type(2) { left: 30%; animation-delay: 2s; }
+    .heart:nth-of-type(3) { left: 50%; animation-delay: 4s; }
+    .heart:nth-of-type(4) { left: 70%; animation-delay: 1s; }
+    .heart:nth-of-type(5) { left: 88%; animation-delay: 3s; }
+
+    .message-popup {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(128, 24, 75, 0.35);
+      backdrop-filter: blur(7px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    .message-popup.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .popup-card {
+      position: relative;
+      width: min(100%, 420px);
+      padding: 36px 24px;
+      text-align: center;
+      background: linear-gradient(145deg, #fff, #fff0f6);
+      border: 2px solid white;
+      border-radius: 28px;
+      box-shadow: 0 20px 55px rgba(128, 24, 75, 0.35);
+      transform: scale(0.55) translateY(35px) rotate(-4deg);
+      opacity: 0;
+    }
+
+    .message-popup.show .popup-card {
+      animation: messageOpen 0.55s cubic-bezier(0.2, 0.8, 0.2, 1.2) forwards;
+    }
+
+    .popup-card h2 {
+      margin: 4px 0 12px;
+      color: #d63384;
+    }
+
+    .popup-card p {
+      color: #8a2d50;
+      font-size: 18px;
+      line-height: 1.8;
+    }
+
+    .close-button {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
+      margin: 0;
+      padding: 0;
+      background: #ffe0ec;
+      color: #d63384;
+      font-size: 24px;
+      box-shadow: none;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.8) translateY(20px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes messageOpen {
+      to { opacity: 1; transform: scale(1) translateY(0) rotate(0); }
+    }
+
+    @keyframes floatUp {
+      from { transform: translateY(0) rotate(0); opacity: 1; }
+      to { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+    @keyframes gradientMove {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+  </style>
+</head>
+
+<body>
+  <span class="heart">❤</span>
+  <span class="heart">💕</span>
+  <span class="heart">💖</span>
+  <span class="heart">🌸</span>
+  <span class="heart">🤍</span>
+
+  <main class="card">
+    <p>
+      💕 Phoolon ki tarah muskurate raho ❤<br>
+      😊 Zindagi ke har pal ko khubsurat banate raho 🤞
+    </p>
+
+    <button type="button" onclick="openMessage()">Sweet Surprise 💕</button>
+    <a class="back" href="index.html">← Back</a>
+  </main>
+
+  <div id="messagePopup" class="message-popup" onclick="closeOnBackdrop(event)">
+    <section class="popup-card" role="dialog" aria-modal="true" aria-labelledby="messageTitle">
+      <button class="close-button" type="button" aria-label="Close" onclick="closeMessage()">×</button>
+      <h2 id="messageTitle">💖 Aap ke liye 💖</h2>
+      <p>
+        Aapki muskurahat dil ko sukoon deti hai!<br>
+        Aapki khushi har din ko roshan karti hai! 🌸
+      </p>
+    </section>
+  </div>
+
+  <script>
+    function openMessage() {
+      document.getElementById("messagePopup").classList.add("show");
+    }
+
+    function closeMessage() {
+      document.getElementById("messagePopup").classList.remove("show");
+    }
+
+    function closeOnBackdrop(event) {
+      if (event.target.id === "messagePopup") {
+        closeMessage();
+      }
+    }
+
+    document.addEventListener("keydown", function(event) {
+      if (event.key === "Escape") {
+        closeMessage();
+      }
+    });
+  </script>
+</body>
+</html>
