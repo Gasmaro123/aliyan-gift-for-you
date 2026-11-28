@@ -1299,6 +1299,7 @@
 
       let liveAgeTimer = null;
       let selectedBirthDate = null;
+      let musicRequestId = 0;
 
       function updateLiveAge() {
         if (!selectedBirthDate) {
@@ -1676,20 +1677,31 @@
       }
 
       function startMusic(restart) {
+        const requestId = ++musicRequestId;
+
         if (restart) {
           birthdayMusic.currentTime = 0;
         }
 
         birthdayMusic.play().then(function () {
+          if (requestId !== musicRequestId) {
+            return;
+          }
+
           musicButton.textContent = "🔊 Turn music off";
           musicButton.setAttribute("aria-pressed", "true");
           musicStatus.textContent = "The song is playing.";
         }).catch(function (error) {
+          if (requestId !== musicRequestId || error.name === "AbortError") {
+            return;
+          }
+
           musicStatus.textContent = "Music could not start: " + error.message;
         });
       }
 
       function stopMusic() {
+        musicRequestId += 1;
         birthdayMusic.pause();
         musicButton.textContent = "🔈 Turn music on";
         musicButton.setAttribute("aria-pressed", "false");
