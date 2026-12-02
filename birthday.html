@@ -541,6 +541,60 @@
       display: none;
     }
 
+    .shared-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 11;
+      display: none;
+      place-items: center;
+      padding: 24px;
+      background: rgba(242, 244, 255, 0.94);
+      backdrop-filter: blur(14px);
+    }
+
+    .shared-gate.show {
+      display: grid;
+      animation: scan-fade-in 0.4s ease both;
+    }
+
+    .shared-gate-card {
+      width: min(100%, 430px);
+      padding: clamp(30px, 8vw, 48px);
+      border: 2px solid transparent;
+      border-radius: 30px;
+      background:
+        linear-gradient(145deg, #fff, #f8f6ff) padding-box,
+        linear-gradient(135deg, #ff79ad, #7468df, #25b9a4) border-box;
+      box-shadow: 0 24px 70px rgba(59, 70, 130, 0.22);
+      text-align: center;
+      animation: card-in 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .shared-gate-icon {
+      display: block;
+      margin-bottom: 12px;
+      font-size: 4.5rem;
+      animation: heartbeat 1.4s ease-in-out infinite;
+    }
+
+    .shared-gate-card h2 {
+      margin: 0;
+      color: #39366f;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.7rem, 7vw, 2.3rem);
+      overflow-wrap: anywhere;
+    }
+
+    .shared-gate-card p {
+      margin: 12px 0 22px;
+      color: #5d6182;
+      line-height: 1.6;
+    }
+
+    .shared-gate-card button {
+      width: 100%;
+    }
+
     .scan-screen {
       position: fixed;
       inset: 0;
@@ -979,15 +1033,25 @@
       <p id="blowStatus" class="blow-status" aria-live="polite"></p>
       <button id="musicButton" class="music-toggle" type="button" aria-pressed="false">🔈 Turn music on</button>
       <p id="musicStatus" class="music-status" aria-live="polite">Music starts with your message.</p>
-      <button id="shareButton" class="share-button" type="button">Share on WhatsApp 💚</button>
+      <button id="shareButton" class="share-button" type="button">Send surprise on WhatsApp 💚</button>
       <p id="shareStatus" class="share-status" aria-live="polite"></p>
       <button id="printButton" class="print-button" type="button">Print birthday card 🖨️</button>
       <audio id="birthdayMusic" preload="auto" loop>
         <source src="sapne%20sajae%20jande%20na%20aap%20ne%20bulaya%20jande%20na%20%20%23bestsong%20%23viralsong%20%23asthaticvibe%20%23hindisong%20%23foryoupage%E2%9D%A4%EF%B8%8F%E2%9D%A4%EF%B8%8F.m4a" type="audio/mp4">
+        <source src="mp3/sapne%20sajae%20jande%20na%20aap%20ne%20bulaya%20jande%20na%20%20%23bestsong%20%23viralsong%20%23asthaticvibe%20%23hindisong%20%23foryoupage%E2%9D%A4%EF%B8%8F%E2%9D%A4%EF%B8%8F.m4a" type="audio/mp4">
       </audio>
       <p class="made-with-love">Made with love by Aliyan ✨</p>
     </section>
   </main>
+
+  <div id="sharedGate" class="shared-gate" role="dialog" aria-modal="true" aria-labelledby="sharedGreeting">
+    <div class="shared-gate-card">
+      <span class="shared-gate-icon" aria-hidden="true">💌</span>
+      <h2 id="sharedGreeting">A surprise for you!</h2>
+      <p>A little message was made just for you. Turn your sound on and tap to open it 🎶</p>
+      <button id="openSharedButton" type="button">Open your surprise 🎁</button>
+    </div>
+  </div>
 
   <div id="scanScreen" class="scan-screen" role="status" aria-live="polite" aria-hidden="true">
     <div class="scan-content">
@@ -1042,6 +1106,9 @@
       const scanScreen = document.getElementById("scanScreen");
       const scanIcon = document.getElementById("scanIcon");
       const scanCopy = document.getElementById("scanCopy");
+      const sharedGate = document.getElementById("sharedGate");
+      const sharedGreeting = document.getElementById("sharedGreeting");
+      const openSharedButton = document.getElementById("openSharedButton");
       const submitButton = document.getElementById("submitButton");
       const decorations = ["🎈", "🌸", "🎉", "✨", "🌷", "💖", "🎊", "🌼"];
       let ambientDecorationTimer = null;
@@ -1127,7 +1194,9 @@
       };
       let scanTimer = null;
       let previewTimer = null;
+      let isIncomingSharedMessage = false;
       const historyStorageKey = "littleMessageRecentHistory";
+      const sharedMessageKey = "wish";
 
       function readHistory() {
         try {
@@ -1260,6 +1329,67 @@
           selectedCategory: selectedCategory,
           wish: wish
         };
+      }
+
+      function getSharedMessageUrl(details) {
+        const sharedUrl = new URL(window.location.href);
+        sharedUrl.hash = new URLSearchParams({
+          [sharedMessageKey]: JSON.stringify({
+            version: 1,
+            occasion: details.occasion,
+            name: details.name,
+            categoryKey: categorySelect.value,
+            category: details.selectedCategory,
+            wish: details.wish
+          })
+        }).toString();
+        return sharedUrl.href;
+      }
+
+      function loadSharedMessage() {
+        const sharedData = new URLSearchParams(window.location.hash.slice(1)).get(sharedMessageKey);
+        if (!sharedData) {
+          return;
+        }
+
+        try {
+          const message = JSON.parse(sharedData);
+          if (
+            !message
+            || message.version !== 1
+            || !Object.prototype.hasOwnProperty.call(occasionTitles, message.occasion)
+            || typeof message.wish !== "string"
+            || message.wish.length > 120
+            || typeof message.name !== "string"
+            || message.name.length > 60
+            || typeof message.category !== "string"
+            || message.category.length > 40
+          ) {
+            return;
+          }
+
+          occasionSelect.value = message.occasion;
+          nameInput.value = message.name;
+          messageInput.value = message.wish;
+          messageInput.placeholder = occasionPlaceholders[message.occasion] || "Write a personal message...";
+
+          if (Array.from(categorySelect.options).some(function (option) {
+            return option.value === message.categoryKey;
+          })) {
+            categorySelect.value = message.categoryKey;
+            if (message.categoryKey === "other") {
+              customCategoryGroup.hidden = false;
+              customCategoryInput.value = message.category;
+            }
+          }
+
+          isIncomingSharedMessage = true;
+          sharedGreeting.textContent = occasionTitles[message.occasion](message.name);
+          sharedGate.classList.add("show");
+          openSharedButton.focus();
+        } catch (error) {
+          return;
+        }
       }
 
       function updatePreview(animateDemo) {
@@ -1797,7 +1927,9 @@
           submitButton.disabled = false;
           floatDecorations(24, occasionDecorations[occasion]);
           keepBalloonsFloating(wish);
-          saveHistoryItem(details, occasionTitles[occasion](name), wish);
+          if (!isIncomingSharedMessage) {
+            saveHistoryItem(details, occasionTitles[occasion](name), wish);
+          }
           if (isBirthday) {
             candles.classList.remove("blown");
             blowButton.disabled = false;
@@ -1807,6 +1939,11 @@
             startFireworks();
           }
         }, 2600);
+      });
+
+      openSharedButton.addEventListener("click", function () {
+        sharedGate.classList.remove("show");
+        form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
       });
 
       musicButton.addEventListener("click", function () {
@@ -1820,17 +1957,21 @@
       shareButton.addEventListener("click", async function () {
         const title = messageTitle.textContent || "A special birthday message";
         const message = messageBody.textContent || "Open this special surprise.";
-        const pageUrl = window.location.href.split("#")[0];
-        const shareText = title + "\n" + message + "\n\n" + pageUrl;
+        const details = getMessageDetails();
+        const isHostedPage = window.location.protocol === "https:" || window.location.protocol === "http:";
+        const pageUrl = isHostedPage ? getSharedMessageUrl(details) : "";
+        const shareText = title + "\n" + message + (pageUrl ? "\n\nOpen your surprise: " + pageUrl : "");
 
         if (navigator.share) {
           try {
             await navigator.share({
               title: title,
-              text: shareText,
-              url: pageUrl
+              text: title + "\n" + message,
+              ...(pageUrl ? { url: pageUrl } : {})
             });
-            shareStatus.textContent = "Shared successfully.";
+            shareStatus.textContent = pageUrl
+              ? "Shared successfully."
+              : "Message shared. Publish this page online to send the animated surprise link too.";
             return;
           } catch (error) {
             if (error.name === "AbortError") {
@@ -1842,7 +1983,9 @@
 
         const whatsappUrl = "https://wa.me/?text=" + encodeURIComponent(shareText);
         window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-        shareStatus.textContent = "Opening WhatsApp...";
+        shareStatus.textContent = pageUrl
+          ? "Opening WhatsApp with your animated surprise link..."
+          : "Opening WhatsApp. Host this page online to include a working animated surprise link.";
       });
 
       printButton.addEventListener("click", function () {
@@ -1867,6 +2010,16 @@
       window.addEventListener("resize", resizeConfettiCanvas);
 
       againButton.addEventListener("click", function () {
+        if (isIncomingSharedMessage) {
+          isIncomingSharedMessage = false;
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+          occasionSelect.value = "";
+          messageInput.value = "";
+          categorySelect.value = "";
+          customCategoryInput.value = "";
+          customCategoryGroup.hidden = true;
+          updatePreview(false);
+        }
         stopMusic();
         stopBalloonsFloating();
         stopFireworks();
@@ -1884,6 +2037,8 @@
         nameInput.focus();
         floatDecorations(12);
       });
+
+      loadSharedMessage();
     }());
   </script>
 </body>
