@@ -1333,16 +1333,18 @@
 
       function getSharedMessageUrl(details) {
         const sharedUrl = new URL(window.location.href);
-        sharedUrl.hash = new URLSearchParams({
-          [sharedMessageKey]: JSON.stringify({
-            version: 1,
-            occasion: details.occasion,
-            name: details.name,
-            categoryKey: categorySelect.value,
-            category: details.selectedCategory,
-            wish: details.wish
-          })
-        }).toString();
+        const sharedMessage = {
+          version: 1,
+          occasion: details.occasion,
+          name: details.name,
+          categoryKey: categorySelect.value,
+          category: details.selectedCategory,
+          wish: details.wish
+        };
+        const encodedMessage = encodeURIComponent(JSON.stringify(sharedMessage)).replace(/[!'()*]/g, function (character) {
+          return "%" + character.charCodeAt(0).toString(16).toUpperCase();
+        });
+        sharedUrl.hash = sharedMessageKey + "=" + encodedMessage;
         return sharedUrl.href;
       }
 
@@ -1960,7 +1962,7 @@
         const details = getMessageDetails();
         const isHostedPage = window.location.protocol === "https:" || window.location.protocol === "http:";
         const pageUrl = isHostedPage ? getSharedMessageUrl(details) : "";
-        const shareText = title + "\n" + message + (pageUrl ? "\n\nOpen your surprise: " + pageUrl : "");
+        const shareText = title + "\n" + message + (pageUrl ? "\n\n" + pageUrl : "");
 
         if (navigator.share) {
           try {
